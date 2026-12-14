@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI飛脚（AI HIKYAKU）｜SNS × AI検索（LLMO）診断・納品エンジン</title>
+  <link rel="stylesheet" href="styles.css?v=20261214e" />
+</head>
+<body>
+  <!-- トップヘッダー（AI飛脚 × OEMブランド差し替え対応） -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-area">
+        <div class="brand-mark" aria-hidden="true">飛脚</div>
+        <div>
+          <div class="brand-title">
+            <span class="service-name">AI飛脚</span>
+            <span class="service-sep">×</span>
+            <span id="header-oem-name">株式会社サンプルSNSエージェンシー</span>
+            <span class="oem-badge">OEM版</span>
+          </div>
+          <div class="brand-sub">AI HIKYAKU｜生成AIからの「見つかりやすさ」を診断・計測・改善する裏方エンジン</div>
+        </div>
+      </div>
+
+      <!-- メイン画面切替ナビ -->
+      <nav class="main-nav" aria-label="メイン機能切替">
+        <button type="button" class="nav-btn active" data-screen="workspace">
+          🏮 飛脚ステーション（診断・納品）
+        </button>
+        <button type="button" class="nav-btn" data-screen="roi">
+          💰 OEM収益シミュレーター
+        </button>
+      </nav>
+
+      <div class="header-meta">
+        <span id="engine-mode-pill" class="sec-pill operator-only" title="node llmo-oem-demo/server.js で起動すると実サイトクロールが有効になります">
+          🟡 静的デモモード
+        </span>
+        <button type="button" id="btn-open-oem-modal" class="btn-header-tool operator-only" title="OEM提供社名の変更・システム仕様ヘルプ">
+          ⚙️ OEM設定
+        </button>
+        <button type="button" id="btn-presentation-mode" class="btn-present-toggle" aria-pressed="false" title="画面共有・商談用に左パネルや内部管理タブを一括非表示にします">
+          🖥️ クライアント提示モード
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       SCREEN 1: 飛脚ステーション（診断・納品・レポートQ&A）
+       ========================================================= -->
+  <div id="screen-workspace" class="screen active">
+    <!-- マルチクライアント管理バー（クライアント提示モード時は他社名漏洩防止のため自動非表示） -->
+    <div class="tenant-bar operator-only">
+      <div class="tenant-bar-inner">
+        <div class="tenant-label">
+          <span>管理クライアント（完全データ分離）</span>
+          <strong id="tenant-count">3 / 10社（基本ライセンス内）</strong>
+        </div>
+        <div id="tenant-list" class="tenant-list"></div>
+        <button type="button" id="btn-add-client" class="btn-add-tenant">＋ 新規クライアント追加</button>
+        <button type="button" id="btn-reset-demo" class="btn-secondary" title="サンプル3社・初期状態に戻す">↺ 初期化</button>
+      </div>
+    </div>
+
+    <main class="app-main">
+      <!-- 左カラム：月次10分入力フォーム -->
+      <section class="panel input-panel" aria-label="クライアント入力設定">
+        <div class="panel-head">
+          <span class="step-badge">STEP 1｜月1回・約10分の入力</span>
+          <h1>AI飛脚 診断・バッチ設定</h1>
+          <p class="panel-desc">クライアントURLと当月のSNS投稿を入れるだけで、温かみのある診断レポート・SNSネタ提案・実装ファイル一式（ZIP）を自動出力します。</p>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">業態モード</label>
+          <div class="mode-grid" role="radiogroup" aria-label="業態モード選択">
+            <button type="button" class="mode-card active" data-mode="offline">
+              <strong>実店舗（offline）</strong>
+              <span>来店アクション計測</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="ec">
+              <strong>EC・物販（ec）</strong>
+              <span>商品フィード出力付</span>
+            </button>
+            <button type="button" class="mode-card" data-mode="general">
+              <strong>一般・BtoB（general）</strong>
+              <span>AI参照・FAQ最適化</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="input-client-name">クライアント名</label>
+            <input type="text" id="input-client-name" class="text-input" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="input-url">クライアントURL</label>
+            <input type="url" id="input-url" class="text-input" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-area">対象エリア・強みキーワード</label>
+          <input type="text" id="input-area" class="text-input" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-competitor-url">競合サイトURL（任意・1社ベンチマーク比較用）</label>
+          <input type="url" id="input-competitor-url" class="text-input" placeholder="https://competitor-example.jp（空欄でも可）" />
+        </div>
+
+        <div class="field-group">
+          <div class="sns-label-row">
+            <label class="field-label" for="input-sns-posts" style="margin-bottom:0;">
+              当月のSNS投稿テキスト（Meta / TikTok / X / シート）
+            </label>
+            <div class="sns-import-actions">
+              <label class="btn-chip-import" for="input-sns-csv" title="Meta Business Suite（投稿＋ストーリーズ同時選択可）/ TikTok / X / シートのCSVを読み込み">
+                📄 CSV読込（複数可）
+              </label>
+              <input type="file" id="input-sns-csv" accept=".csv,text/csv" multiple class="hidden-file" />
+              <button type="button" id="btn-toggle-sheet" class="btn-chip-import" title="GoogleスプレッドシートURLから自動取得">
+                📊 シートURL
+              </button>
+              <button type="button" id="btn-sample-meta-csv" class="btn-chip-import" title="Instagram・TikTok・X の3媒体合算サンプルCSVで即テスト">
+                ✨ 3媒体サンプル試用
+              </button>
+            </div>
+          </div>
+
+          <!-- GoogleスプレッドシートURL入力ドロワー（必要なときだけ開く） -->
+          <div id="sheet-import-box" class="sheet-import-box hidden">
+            <div class="sheet-import-row">
+              <input type="url" id="input-sheet-url" class="text-input" placeholder="GoogleスプレッドシートURL（リンク閲覧可）を貼り付け" />
+              <button type="button" id="btn-fetch-sheet" class="btn-primary-sm">取得</button>
+            </div>
+            <div class="field-hint">※「投稿文」「説明」「Description」「キャプション」列を自動認識して取り込みます（完全0円）</div>
+          </div>
+
+          <textarea id="input-sns-posts" class="text-area" rows="5"></textarea>
+          <div class="field-hint">
+            💡 未確認の価格・営業時間等はハルシネーション抑制制御により自動で <code>【要確認】</code> マークが付与されます。
+          </div>
+        </div>
+
+        <!-- GA4連携トグル -->
+        <div class="ga4-box">
+          <label class="toggle-row">
+            <input type="checkbox" id="input-ga4-enabled" checked />
+            <span class="toggle-text">
+              <strong>GA4データ連携（任意・実データ厳守）</strong>
+              <span>OFFにすると架空数値を混ぜず「未連携」として厳格分離</span>
+            </span>
+          </label>
+          <div id="ga4-id-wrap" class="ga4-id-row">
+            <input type="text" id="input-ga4-id" class="text-input" placeholder="GA4測定ID（例：G-XXXXXXXXXX）" />
+          </div>
+        </div>
+
+        <button type="button" id="btn-run-engine" class="btn-run">
+          🏮 AI飛脚バッチを実行・一式出力する
+        </button>
+
+        <!-- 作業者専用：内部ハルシネーション監査ステータス（クライアント画面から分離） -->
+        <div id="audit-banner" class="audit-banner audit-banner-leftpanel">
+          <div class="audit-banner-left">
+            <strong id="audit-status-title">監査完了</strong>
+            <span id="audit-status-desc"></span>
+          </div>
+          <button type="button" id="btn-jump-audit" class="btn-audit-jump">
+            監査・承認を開く →
+          </button>
+        </div>
+      </section>
+
+      <!-- 右カラム：納品物＆クライアント提示ビューア -->
+      <section class="panel output-panel" aria-label="出力レポートおよび納品物">
+        <div class="pipeline-bar operator-only">
+          <div class="pipe-step" data-step="1"><span class="pipe-num">1</span><span>サイト構造解析</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" data-step="2"><span class="pipe-num">2</span><span>AI推薦観測（便着判定）</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" data-step="3"><span class="pipe-num">3</span><span>添え状・ネタ・ファイル生成</span></div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" data-step="4"><span class="pipe-num">4</span><span>ハルシネーション監査</span></div>
+        </div>
+
+        <!-- クリーンな出力ツールバー（内部警告を出さない） -->
+        <div class="output-toolbar">
+          <div class="output-toolbar-title">
+            <span class="present-badge">商談・定例レポート表示中</span>
+            <strong id="toolbar-client-label">クライアント診断レポート</strong>
+          </div>
+          <div class="audit-actions">
+            <button type="button" id="btn-save-snapshot" class="btn-secondary operator-only" title="今月の診断結果を月次履歴として保存（先月比グラフに反映）">
+              💾 今月スナップショット保存
+            </button>
+            <button type="button" id="btn-open-report" class="btn-secondary">
+              🖨️ PDF印刷プレビュー
+            </button>
+            <button type="button" id="btn-download-zip" class="btn-primary-sm operator-only">
+              📦 納品物一式をZIP一括DL
+            </button>
+          </div>
+        </div>
+
+        <!-- 納品物・運用タブ（管理系タブはクライアント提示モード時に自動非表示） -->
+        <div class="artifact-tabs" role="tablist">
+          <button type="button" class="artifact-tab active" data-artifact="report">
+            📜 飛脚の便り（report.html）
+          </button>
+          <button type="button" class="artifact-tab" data-artifact="qa">
+            💬 飛脚の相談窓口（Q&amp;A）
+          </button>
+          <button type="button" class="artifact-tab operator-only" data-artifact="hybrid">
+            🤖 AI観測取込（0円連携）
+          </button>
+          <button type="button" class="artifact-tab operator-only" data-artifact="audit" id="tab-audit">
+            監査・承認 <span id="audit-count-pill" class="tab-badge-warn">0</span>
+          </button>
+          <button type="button" class="artifact-tab operator-only" data-artifact="llms">
+            llms.txt
+          </button>
+          <button type="button" class="artifact-tab operator-only" data-artifact="schema">
+            schema.jsonld
+          </button>
+          <button type="button" class="artifact-tab operator-only" data-artifact="gtm">
+            gtm.json
+          </button>
+          <button type="button" class="artifact-tab operator-only" data-artifact="merchant" id="tab-merchant">
+            merchant.csv
+          </button>
+          <button type="button" class="artifact-tab operator-only" data-artifact="delivery">
+            ✉️ 送付・依頼文
+          </button>
+        </div>
+
+        <!-- ビューポート -->
+        <div class="artifact-viewport">
+          <!-- 1. report.html プレビュー -->
+          <div id="view-report" class="artifact-pane active">
+            <div id="report-preview-mount" class="report-canvas"></div>
+          </div>
+
+          <!-- 2. 飛脚の相談窓口（レポート根拠限定Q&Aチャット） -->
+          <div id="view-qa" class="artifact-pane">
+            <div class="qa-shell">
+              <div class="qa-head">
+                <div>
+                  <h3>🏮 飛脚の相談窓口（レポートQ&amp;Aアシスタント）</h3>
+                  <p class="muted">表示中レポートの数値・便着状況・改善案・専門用語に絞って噛み砕いて解説します。<strong>レポートにない事実の捏造や売上・順位保証は一切行いません。</strong></p>
+                </div>
+                <span class="qa-guard-badge">根拠限定・ハルシネーション防止ON</span>
+              </div>
+
+              <div class="qa-presets">
+                <span class="muted">よくある質問をタップ：</span>
+                <button type="button" class="qa-chip" data-q="なぜこの点数になったの？内訳をわかりやすく教えて">なぜこの点数なの？</button>
+                <button type="button" class="qa-chip" data-q="取り込んだSNS（Instagram）の実数・反応はどうだった？">SNS実数の評価は？</button>
+                <button type="button" class="qa-chip" data-q="要確認便の中で、まず最優先で直すべき1箇所は？">最優先の次の一手は？</button>
+                <button type="button" class="qa-chip" data-q="GTMのJSONを入れると既存のタグが壊れたりしない？">GTMで既存タグは壊れない？</button>
+                <button type="button" class="qa-chip" data-q="今月おすすめのSNS投稿ネタを教えて">おすすめのSNSネタは？</button>
+                <button type="button" class="qa-chip" data-q="これを導入すれば来月の売上や検索1位は保証されますか？">売上・順位は保証される？（ガード検証）</button>
+              </div>
+
+              <div id="qa-messages" class="qa-messages" aria-live="polite"></div>
+
+              <form id="qa-form" class="qa-form">
+                <input type="text" id="qa-input" class="text-input" placeholder="レポートの内容について質問を入力（例：llms.txtって何？ / GA4未連携でも使える？）" />
+                <button type="submit" class="btn-primary-sm">送信</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- 2.5. Antigravityハイブリッド連携（0円でAI回答抜粋エビデンス・添え状・SNSネタを取込） -->
+          <div id="view-hybrid" class="artifact-pane">
+            <div class="hybrid-shell">
+              <div class="hybrid-head">
+                <div>
+                  <h3>🤖 AI観測取込（API課金0円で「実際のAI回答」をレポートへ入れる手順）</h3>
+                  <div class="hybrid-howto">
+                    <div class="howto-step">
+                      <span class="howto-num">① コピー</span>
+                      <span>左下の <strong>「📋 プロンプトをコピー」</strong> を押す</span>
+                    </div>
+                    <div class="howto-arrow">→</div>
+                    <div class="howto-step">
+                      <span class="howto-num">② チャット送信</span>
+                      <span><strong>Antigravity のチャット欄</strong>にそのまま貼って送信</span>
+                    </div>
+                    <div class="howto-arrow">→</div>
+                    <div class="howto-step">
+                      <span class="howto-num">③ 貼り戻して反映</span>
+                      <span>返ってきた <code>{ ... }</code> を右下の箱に貼り、<strong>「✓ レポートへ反映」</strong> を押す</span>
+                    </div>
+                  </div>
+                  <p class="muted" style="margin-top:6px;">
+                    ※面倒なときはこのタブをスキップしてもレポート・ZIPは作成できます（本気で受注を取りたい商談時におすすめです）。
+                  </p>
+                </div>
+              </div>
+
+              <div class="hybrid-grid">
+                <div class="hybrid-card">
+                  <div class="hybrid-card-top">
+                    <strong>STEP 1｜このプロンプトをコピーしてチャットへ送る</strong>
+                    <button type="button" id="btn-copy-agy-prompt" class="btn-secondary">📋 プロンプトをコピー</button>
+                  </div>
+                  <textarea id="agy-prompt-output" class="delivery-textarea" rows="11" readonly></textarea>
+                </div>
+
+                <div class="hybrid-card">
+                  <div class="hybrid-card-top">
+                    <strong>STEP 2｜返ってきた { ... } をここに貼って反映</strong>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" id="btn-fill-sample-hybrid" class="btn-secondary">サンプルJSON挿入</button>
+                      <button type="button" id="btn-apply-hybrid" class="btn-primary-sm">✓ レポートへ反映</button>
+                    </div>
+                  </div>
+                  <textarea id="agy-json-input" class="delivery-textarea" rows="11" placeholder='{"aiQueries": [...], "hikyakuLetter": "...", "snsIdeas": [...]}'></textarea>
+                </div>
+              </div>
+
+              <!-- 月次スナップショット履歴管理 -->
+              <div class="snapshot-card">
+                <div class="hybrid-card-top">
+                  <div>
+                    <strong>📈 月次スナップショット履歴（クライアント完全分離）</strong>
+                    <span class="muted" style="display:block;">ローカル保存された過去月次データと今月を比較し、レポートへ推移グラフ＆「要確認便 → 便着」の改善実績を自動出力します。</span>
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button type="button" id="btn-add-prev-sample" class="btn-secondary">＋ 先月比較テスト履歴を追加</button>
+                    <button type="button" id="btn-save-snapshot-2" class="btn-primary-sm">💾 今月分を保存</button>
+                  </div>
+                </div>
+                <div id="snapshot-history-list" class="snapshot-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. ハルシネーション監査・目視承認画面 -->
+          <div id="view-audit" class="artifact-pane">
+            <div class="audit-workspace">
+              <div class="audit-ws-head">
+                <div>
+                  <h3>2段階ハルシネーション監査・目視承認キュー</h3>
+                  <p class="muted">価格・営業時間など変動しやすい根拠未確認箇所を自動抽出しています。修正・承認すると全納品物から <code>【要確認】</code> が外れ、クリーン納品ZIPとして出力されます。</p>
+                </div>
+                <button type="button" id="btn-approve-all" class="btn-primary-sm">✓ すべて確認済みにする</button>
+              </div>
+              <div id="audit-items-mount" class="audit-list"></div>
+            </div>
+          </div>
+
+          <!-- 4. コード系プレビュー（llms / schema / gtm / merchant） -->
+          <div id="view-code" class="artifact-pane">
+            <div class="code-toolbar">
+              <div class="code-toolbar-left">
+                <span id="code-filename" class="code-filename">llms.txt</span>
+                <span id="code-valid-badge" class="valid-badge">✓ 構文検証OK</span>
+              </div>
+              <div class="code-toolbar-btns">
+                <button type="button" id="btn-copy-code" class="btn-mini">📋 コピー</button>
+                <button type="button" id="btn-dl-code" class="btn-mini">⬇ 単体DL</button>
+              </div>
+            </div>
+            <pre id="code-content" class="code-block"></pre>
+          </div>
+
+          <!-- 5. 送付メール＆制作会社向け実装依頼文 -->
+          <div id="view-delivery" class="artifact-pane">
+            <div class="delivery-grid">
+              <div class="delivery-card">
+                <div class="delivery-card-head">
+                  <div>
+                    <h3>① クライアント定例会・送付メール文面</h3>
+                    <span class="muted">レポート添付時にそのままコピペして送付できます</span>
+                  </div>
+                  <button type="button" class="btn-secondary js-copy-delivery" data-target="delivery-client-text">📋 コピー</button>
+                </div>
+                <textarea id="delivery-client-text" class="delivery-textarea" rows="13" readonly></textarea>
+              </div>
+
+              <div class="delivery-card">
+                <div class="delivery-card-head">
+                  <div>
+                    <h3>② 制作会社向け・実装ファイル設置依頼文</h3>
+                    <span class="muted">SNS会社側でWeb直接改修は不要。ZIPと一緒に渡すだけです</span>
+                  </div>
+                  <button type="button" class="btn-secondary js-copy-delivery" data-target="delivery-dev-text">📋 コピー</button>
+                </div>
+                <textarea id="delivery-dev-text" class="delivery-textarea" rows="13" readonly></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 2: OEM収益シミュレーター（代理店経営者向け商談画面）
+       ========================================================= -->
+  <div id="screen-roi" class="screen">
+    <div class="roi-container">
+      <div class="roi-hero">
+        <span class="step-badge">AI HIKYAKU｜OEM PARTNER SIMULATOR</span>
+        <h1>開発費ゼロ・粗利率約90%。「AI検索診断オプション」のストック収益試算</h1>
+        <p class="panel-desc">
+          基本ライセンス（10社まで月額29,800円・税別／11社目以降は月額2,000円/社）をもとに、SNS運用代行会社様のアップセル収益を試算します。
+        </p>
+      </div>
+
+      <div class="roi-grid">
+        <div class="panel roi-controls">
+          <h2>導入シミュレーション条件</h2>
+
+          <div class="slider-group">
+            <div class="slider-top">
+              <label for="roi-clients">導入クライアント社数</label>
+              <strong id="roi-clients-val">20社</strong>
+            </div>
+            <input type="range" id="roi-clients" min="1" max="100" value="20" />
+            <div class="slider-marks"><span>1社</span><span>10社（基本枠）</span><span>30社</span><span>100社</span></div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-top">
+              <label for="roi-price">クライアント向け月額売価（税別）</label>
+              <strong id="roi-price-val">30,000円 / 社</strong>
+            </div>
+            <input type="range" id="roi-price" min="10000" max="80000" step="5000" value="30000" />
+            <div class="slider-marks"><span>1万円</span><span>3万円（推奨）</span><span>5万円</span><span>8万円</span></div>
+          </div>
+
+          <div class="roi-presets">
+            <span class="muted">ワンクリック比較：</span>
+            <button type="button" class="btn-secondary js-roi-preset" data-c="10" data-p="30000">10社導入</button>
+            <button type="button" class="btn-secondary js-roi-preset" data-c="30" data-p="30000">30社導入</button>
+            <button type="button" class="btn-secondary js-roi-preset" data-c="50" data-p="35000">50社×3.5万</button>
+          </div>
+
+          <div class="pricing-note">
+            <strong>AI飛脚 OEM卸価格体系（税別）</strong>
+            <ul>
+              <li>基本ライセンス（10社まで）：月額 <strong>29,800円</strong></li>
+              <li>追加アカウント（11社目〜）：月額 <strong>2,000円 / 社</strong></li>
+              <li>運用工数目安：初期導入 20分/社・月次定例前 10分/社</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel roi-results">
+          <div class="roi-kpi-grid">
+            <div class="roi-kpi accent">
+              <span class="roi-kpi-label">年間 粗利（ストック純増）</span>
+              <strong id="roi-annual-profit">¥6,602,400</strong>
+              <span id="roi-margin-rate" class="roi-kpi-sub">粗利率 91.7%</span>
+            </div>
+            <div class="roi-kpi">
+              <span class="roi-kpi-label">月間 粗利</span>
+              <strong id="roi-monthly-profit">¥550,200</strong>
+              <span class="roi-kpi-sub">毎月積み上がる継続利益</span>
+            </div>
+            <div class="roi-kpi">
+              <span class="roi-kpi-label">月間 売上合計</span>
+              <strong id="roi-monthly-rev">¥600,000</strong>
+              <span class="roi-kpi-sub">既存SNS運用のアップセル</span>
+            </div>
+            <div class="roi-kpi">
+              <span class="roi-kpi-label">月間 OEM原価</span>
+              <strong id="roi-monthly-cost">¥49,800</strong>
+              <span id="roi-unit-cost" class="roi-kpi-sub">1社あたり原価 2,490円</span>
+            </div>
+          </div>
+
+          <div class="poc-roadmap">
+            <h3>無料PoC（テスト導入）3週間ロードマップ</h3>
+            <div class="poc-steps">
+              <div class="poc-step">
+                <span>Week 1｜無料診断</span>
+                <strong>対象1〜3社のURL＋SNS投稿で初回レポート＆実装ファイル一式を無料納品</strong>
+              </div>
+              <div class="poc-step">
+                <span>Week 2｜提案テスト</span>
+                <strong>定例会でレポートを試験提示し、クライアント反応とアップセル受注の手応えを確認</strong>
+              </div>
+              <div class="poc-step">
+                <span>Week 3〜｜OEM本稼働</span>
+                <strong>貴社ロゴ入りテンプレートを整備し、既存クライアント全体へ横展開スタート</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OEM設定 ＆ システム仕様ヘルプモーダル -->
+  <div id="oem-settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="oem-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <span class="step-badge" style="margin-bottom:4px;">OEM AGENCY SETTINGS</span>
+          <h2 id="oem-modal-title">⚙️ OEMブランド設定・システム仕様</h2>
+        </div>
+        <button type="button" id="btn-close-oem-modal" class="modal-close-btn" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="field-group">
+          <label class="field-label" for="input-oem-name">OEM提供社名（ヘッダー・提出用レポート・送付メール文面に即時反映）</label>
+          <input type="text" id="input-oem-name" class="text-input" value="株式会社サンプルSNSエージェンシー" />
+          <div class="field-hint">※毎月の運用作業中に誤って書き換えないよう、こちらの設定画面で安全に管理できます。</div>
+        </div>
+
+        <div class="field-group">
+          <div class="sns-label-row">
+            <label class="field-label" for="input-global-trend" style="margin-bottom:0;">📰 今月のSNS・AI最新トレンド速報（全社共通レポート末尾へ自動反映）</label>
+            <button type="button" id="btn-copy-trend-prompt" class="btn-chip-import" title="Antigravityで最新のSNS・AI公式アップデートを調査するプロンプトをコピー">📋 更新プロンプトをコピー</button>
+          </div>
+          <textarea id="input-global-trend" class="text-area" rows="4"></textarea>
+          <div class="field-hint">※月1回、上のボタンをコピーしてAntigravityへ貼るだけで最新のSNS・AI動向に更新できます（空欄なら非表示）。</div>
+        </div>
+
+        <div class="field-group" style="padding-top:10px;border-top:1px solid var(--border);">
+          <label class="field-label">💾 疑似クラウド連携（全データのJSONバックアップ・別PC移行）</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btn-export-backup" class="btn-secondary">⬇ 全データJSON書き出し</button>
+            <label class="btn-secondary" for="input-import-backup" style="cursor:pointer;">⬆ JSONから復元・引継</label>
+            <input type="file" id="input-import-backup" accept=".json,application/json" class="hidden-file" />
+          </div>
+          <div class="field-hint">※別PCやGitHub Pagesへ全クライアント・スナップショット・OEM設定を丸ごと引き継げます。</div>
+        </div>
+
+        <div class="modal-help-box">
+          <strong>🛡️ AI飛脚 品質ガード・安全設計（ヘルプ）</strong>
+          <ul>
+            <li>✓ <strong>決定論的100点採点：</strong> 固定ルールベースで採点し、実行ごとのスコアブレを防止</li>
+            <li>✓ <strong>2段階ハルシネーション監査：</strong> 未承認の変動ファクトを含む場合は <code>_review_required/</code> へ自動隔離</li>
+            <li>✓ <strong>既存GTMとの競合ゼロ：</strong> すべての変数・トリガー・タグに <code>[LLMO]</code> 接頭辞を統一付与</li>
+            <li>✓ <strong>誤納品防止ウォーターマーク：</strong> 実サイト未計測かつ実CSV未取込のデモデータには自動で <code>SAMPLE</code> 表示</li>
+            <li>✓ <strong>役割分担：</strong> AI飛脚（分析・計測） ⇔ SNS×EC導線（プロセスエコノミー販売・LINE蓄積）</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" id="btn-done-oem-modal" class="btn-primary-sm">設定を閉じて作業へ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="zip.js?v=20261214e"></script>
+  <script src="presets.js?v=20261214e"></script>
+  <script src="app.js?v=20261214e"></script>
+</body>
+</html>
